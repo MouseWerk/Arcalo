@@ -85,6 +85,10 @@ describe("visible ranges", () => {
     // Compact, for a narrow pane: digits for the months.
     expect(rangeTitle("week", viewRange("week", new Date(2026, 8, 30), 1), new Date(2026, 8, 30), true)).toBe("28.9. – 4.10.2026");
     expect(rangeTitle("workweek", viewRange("workweek", fri, 1), fri, true)).toBe("21.–25.9.2026");
+    // Over New Year both years are named, in short form when compact.
+    const eve = new Date(2026, 11, 31);
+    expect(rangeTitle("workweek", viewRange("workweek", eve, 1), eve)).toBe("28. Dezember 2026 – 1. Januar 2027");
+    expect(rangeTitle("workweek", viewRange("workweek", eve, 1), eve, true)).toBe("28.12.26 – 1.1.27");
     expect(weekLabel(viewRange("week", fri, 1))).toBe("KW 39");
     // A week from Sunday: six of its days are in the week of its Monday.
     expect(weekLabel(viewRange("week", new Date(2026, 9, 14), 0))).toBe("KW 42");

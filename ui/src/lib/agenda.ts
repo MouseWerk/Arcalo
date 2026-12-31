@@ -81,7 +81,11 @@ export function rangeTitle(view: CalView, range: Range, anchor: Date, compact = 
   const a = range.days[0];
   const b = range.days[range.days.length - 1];
   const long = (d: Date) => d.toLocaleDateString(l, { day: "numeric", month, year: "numeric" });
-  if (a.getFullYear() !== b.getFullYear()) return `${long(a)} – ${long(b)}`;
+  if (a.getFullYear() !== b.getFullYear()) {
+    // Two years do not fit a narrow pane in full: „28.12.26 – 1.1.27“.
+    const ends = compact ? (d: Date) => d.toLocaleDateString(l, { day: "numeric", month, year: "2-digit" }) : long;
+    return `${ends(a)} – ${ends(b)}`;
+  }
   if (a.getMonth() !== b.getMonth()) return `${a.toLocaleDateString(l, { day: "numeric", month })} – ${long(b)}`;
   return `${dayOfMonth(a)}–${long(b)}`;
 }
