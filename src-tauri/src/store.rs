@@ -120,7 +120,7 @@ mod win {
     use windows::core::HSTRING;
 
     pub fn task() -> windows::core::Result<StartupTask> {
-        StartupTask::GetAsync(&HSTRING::from(super::STARTUP_TASK))?.get()
+        StartupTask::GetAsync(&HSTRING::from(super::STARTUP_TASK))?.join()
     }
 
     pub fn is_on(state: StartupTaskState) -> bool {
@@ -132,7 +132,7 @@ mod win {
         if !enabled {
             return task.Disable().map_err(|e| e.message());
         }
-        let state = task.RequestEnableAsync().and_then(|op| op.get()).map_err(|e| e.message())?;
+        let state = task.RequestEnableAsync().and_then(|op| op.join()).map_err(|e| e.message())?;
         match state {
             s if is_on(s) => Ok(()),
             StartupTaskState::DisabledByPolicy => Err(arcalo_core::tr!(

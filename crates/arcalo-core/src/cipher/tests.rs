@@ -417,14 +417,22 @@ fn secure_delete_overwrites_then_removes() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// SQLCipher bundles an older SQLite (3.51) than the plain build had (3.53): SQL that needs a
-/// newer one fails at run time only. The functions added after 3.51 are not used anywhere.
+/// SQLCipher bundles SQLite 3.54: SQL that needs a newer one, or a function only the sqlite3 shell
+/// has, fails at run time only. SQLite 3.55 adds no function to the library; the ones below come
+/// with the shell or an optional extension (3.54, 3.55) and are not used anywhere.
 #[test]
 fn no_sql_newer_than_the_bundled_sqlite() {
-    let version: String =
-        Database::open_in_memory().unwrap().conn().query_row("SELECT sqlite_version()", [], |r| r.get(0)).unwrap();
-    assert!(version.starts_with("3.51."), "bundled SQLite {version}: check the list below against its release notes");
-    const NEWER: [&str; 2] = ["json_array_insert", "jsonb_array_insert"];
+    let db = Database::open_in_memory().unwrap();
+    let version: String = db.conn().query_row("SELECT sqlite_version()", [], |r| r.get(0)).unwrap();
+    assert!(version.starts_with("3.54."), "bundled SQLite {version}: check the list below against its release notes");
+    const NEWER: [&str; 3] = ["diskused", "tryeval", "dualrep"];
+    for name in NEWER {
+        let known: bool = db
+            .conn()
+            .query_row("SELECT EXISTS (SELECT 1 FROM pragma_function_list WHERE name = ?1)", [name], |r| r.get(0))
+            .unwrap();
+        assert!(!known, "the bundled SQLite {version} has {name}: take it off the list");
+    }
     fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
         for e in fs::read_dir(dir).unwrap().flatten() {
             let p = e.path();
@@ -443,7 +451,7 @@ fn no_sql_newer_than_the_bundled_sqlite() {
     for f in &files {
         let text = fs::read_to_string(f).unwrap_or_default().to_lowercase();
         for name in NEWER {
-            assert!(!text.contains(&format!("{name}(")), "{} uses {name}, which SQLite 3.51 lacks", f.display());
+            assert!(!text.contains(&format!("{name}(")), "{} uses {name}, which the bundled SQLite lacks", f.display());
         }
     }
 }

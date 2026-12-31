@@ -882,7 +882,7 @@ mod os {
     #[cfg(windows)]
     pub fn available() -> Option<&'static str> {
         use windows::Security::Credentials::UI::{UserConsentVerifier, UserConsentVerifierAvailability};
-        let a = UserConsentVerifier::CheckAvailabilityAsync().and_then(|op| op.get()).ok()?;
+        let a = UserConsentVerifier::CheckAvailabilityAsync().and_then(|op| op.join()).ok()?;
         (a == UserConsentVerifierAvailability::Available).then_some("windows_hello")
     }
 
@@ -899,9 +899,9 @@ mod os {
             Some(hwnd) => factory::<UserConsentVerifier, IUserConsentVerifierInterop>().and_then(|interop| {
                 let op: windows_future::IAsyncOperation<UserConsentVerificationResult> =
                     unsafe { interop.RequestVerificationForWindowAsync(hwnd, &message)? };
-                op.get()
+                op.join()
             }),
-            None => UserConsentVerifier::RequestVerificationAsync(&message).and_then(|op| op.get()),
+            None => UserConsentVerifier::RequestVerificationAsync(&message).and_then(|op| op.join()),
         };
         match result {
             Ok(r) => r == UserConsentVerificationResult::Verified,

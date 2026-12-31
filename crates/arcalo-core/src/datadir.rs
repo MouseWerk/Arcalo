@@ -464,7 +464,7 @@ fn stage_and_commit(from: &Path, to: &Path, staging: &Path) -> Result<usize> {
     match &held {
         // A consistent copy of the database with its WAL, through SQLite.
         Some(conn) => {
-            conn.backup(rusqlite::MAIN_DB, staging.join(DB_FILE), None)?;
+            conn.backup(rusqlite::MAIN_DB, staging.join(DB_FILE), None::<fn(rusqlite::backup::Progress)>)?;
             n += 1;
         }
         // Encrypted: the files as they are (no program writes, see above).

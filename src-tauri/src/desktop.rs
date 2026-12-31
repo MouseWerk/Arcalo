@@ -284,7 +284,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         });
     if mac {
         // Monochrome template: macOS tints it for light/dark menu bars.
-        builder = builder.icon(tauri::include_image!("icons/tray-template.png")).icon_as_template(true);
+        builder = builder.icon_templated(tauri::include_image!("icons/tray-template.png"));
     } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
