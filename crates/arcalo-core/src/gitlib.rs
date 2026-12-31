@@ -401,7 +401,7 @@ fn dispatch(
             let attempts = Cell::new(0);
             let mut fo = FetchOptions::new();
             fo.remote_callbacks(callbacks(git, &url, &attempts));
-            fo.proxy_options(proxy(git));
+            fo.proxy_options(proxy(git)?);
             fo.download_tags(git2::AutotagOption::None);
             // Shallow over the network only, as with `clone`.
             if let Some(d) = value(&p, "--depth").and_then(|d| d.parse().ok())
@@ -487,7 +487,7 @@ fn dispatch(
             let mut co = CheckoutBuilder::new();
             co.force().disable_pathspec_match(true);
             for path in &p.paths {
-                co.path(*path);
+                co.path(*path)?;
             }
             repo.checkout_tree(&obj, Some(&mut co))?;
             Ok(true)
@@ -530,7 +530,7 @@ fn dispatch(
             let attempts = Cell::new(0);
             let mut fo = FetchOptions::new();
             fo.remote_callbacks(callbacks(git, url, &attempts));
-            fo.proxy_options(proxy(git));
+            fo.proxy_options(proxy(git)?);
             // libgit2 fetches shallow over the network only (git ignores the depth for a local
             // repository as well).
             if let Some(d) = value(&p, "--depth").and_then(|d| d.parse().ok())
@@ -541,7 +541,7 @@ fn dispatch(
             let mut b = git2::build::RepoBuilder::new();
             b.fetch_options(fo);
             if let Some(branch) = value(&p, "--branch") {
-                b.branch(branch);
+                b.branch(branch)?;
             }
             b.clone(url, Path::new(dest))?;
             Ok(true)
@@ -598,7 +598,7 @@ fn ls_remote(git: &Git, cwd: Option<&Path>, p: &Parsed, out: &mut String) -> Res
     };
     let url = remote.url().unwrap_or_default().to_owned();
     let attempts = Cell::new(0);
-    let conn = remote.connect_auth(Direction::Fetch, Some(callbacks(git, &url, &attempts)), Some(proxy(git)))?;
+    let conn = remote.connect_auth(Direction::Fetch, Some(callbacks(git, &url, &attempts)), Some(proxy(git)?))?;
     for head in conn.list()? {
         let name = head.name();
         if !name.starts_with("refs/heads/") || pattern.is_some_and(|pat| pat != name) {
@@ -750,7 +750,7 @@ fn push(git: &Git, repo: &Repository, p: &Parsed) -> Result<bool, git2::Error> {
     });
     let mut po = PushOptions::new();
     po.remote_callbacks(cb);
-    po.proxy_options(proxy(git));
+    po.proxy_options(proxy(git)?);
     remote.push(&[spec.as_str()], Some(&mut po))?;
     drop(po);
     if let Some((refname, status)) = rejected.take() {
@@ -864,12 +864,12 @@ fn config<'a>(git: &'a Git, key: &str) -> Option<&'a str> {
 
 /// The proxy of the network settings (`https_proxy`/`http_proxy`; mode `system` on Android:
 /// Android's proxy, `network::set_platform_proxy`), else none.
-fn proxy(git: &Git) -> ProxyOptions<'static> {
+fn proxy(git: &Git) -> Result<ProxyOptions<'static>, git2::Error> {
     let mut po = ProxyOptions::new();
     if let Some(p) = proxy_url(git) {
-        po.url(&p);
+        po.url(&p)?;
     }
-    po
+    Ok(po)
 }
 
 /// The proxy URL [`proxy`] gives libgit2 for the remote of `git`; `None` = direct.
